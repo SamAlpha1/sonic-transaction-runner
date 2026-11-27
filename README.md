@@ -6,7 +6,8 @@ A small Python utility for sending controlled Solana-compatible native transfers
 
 - Configurable RPC endpoint
 - Base58 or JSON-array private-key input through `.env`
-- Dry-run mode
+- Safe dry-run by default
+- Explicit `--execute` opt-in required for signed transfers
 - Configurable transfer amount, count and interval
 - Transaction signature logging
 - No secrets stored in the repository
@@ -24,9 +25,17 @@ Edit `.env` and set your RPC endpoint, wallet key and destination address.
 
 ## Run
 
+Transfers are dry-run by default. The program does not load or use the private key unless execution is explicitly authorized.
+
 ```bash
-python3 runner.py --dry-run
 python3 runner.py
+python3 runner.py --dry-run
+```
+
+Only add `--execute` when you intentionally want to sign and submit transfers:
+
+```bash
+python3 runner.py --execute --amount 0.0001 --count 1
 ```
 
 Optional overrides:
@@ -37,7 +46,7 @@ python3 runner.py --count 5 --interval 30 --amount 0.0001
 
 ## Security
 
-Never commit your real private key or seed phrase. `.env` is ignored by Git.
+Never commit your real private key or seed phrase. `.env` is ignored by Git. Omitting `--execute` never submits a transaction, even if a private key is configured.
 
 ## Notes
 
