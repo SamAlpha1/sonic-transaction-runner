@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
-import time
 from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
-from solana.rpc.api import Client
+from solana.rpc.async_api import AsyncClient
 from solders.keypair import Keypair
 from solders.pubkey import Pubkey
 from solders.system_program import TransferParams, transfer
@@ -41,9 +41,39 @@ def positive_decimal(value: str) -> Decimal:
     return amount
 
 
+async def execute_transfers(rpc_url: str, keypair: Keypair, to_pubkey: Pubkey, args: argparse.Namespace, lamports: int) -> None:
+    async with AsyncClient(rpc_url) as client:
+        balance = (await client.get_balance(keypair.pubkey())).value
+        print(f"wallet={keypair.pubkey()} balance={Decimal(balance) / LAMPORTS_PER_SOL} SOL")
+
+        required = lamports * args.count
+        if balance < required:
+            raise SystemExit("wallet balance is below the requested transfer total (fees not included)")
+
+        for index in range(args.count):
+            blockhash = (await client.get_latest_blockhash()).value.blockhash
+            instruction = transfer(
+                TransferParams(
+                    from_pubkey=keypair.pubkey(),
+                    to_pubkey=to_pubkey,
+                    lamports=lamports,
+                )
+            )
+            tx = Transaction.new_signed_with_payer(
+                [instruction],
+                keypair.pubkey(),
+                [keypair],
+                blockhash,
+            )
+            result = await client.send_transaction(tx)
+            print(f"[{index + 1}/{args.count}] signature={result.value}")
+            if index + 1 < args.count and args.interval:
+                await asyncio.sleep(args.interval)
+
+
 def main() -> int:
     load_dotenv()
-    parser = argparse.ArgumentParser(description="Send controlled native transfers")
+    parser = argparse.ArgumentParser(description="Send controlled Solana-compatible native transfers")
     parser.add_argument("--amount", type=positive_decimal, default=Decimal(os.getenv("AMOUNT_SOL", "0.0001")))
     parser.add_argument("--count", type=int, default=int(os.getenv("COUNT", "1")))
     parser.add_argument("--interval", type=float, default=float(os.getenv("INTERVAL_SECONDS", "20")))
@@ -80,34 +110,7 @@ def main() -> int:
         return 0
 
     keypair = parse_keypair(private_key)
-    client = Client(rpc_url)
-    balance = client.get_balance(keypair.pubkey()).value
-    print(f"wallet={keypair.pubkey()} balance={Decimal(balance) / LAMPORTS_PER_SOL} SOL")
-
-    required = lamports * args.count
-    if balance < required:
-        raise SystemExit("wallet balance is below the requested transfer total (fees not included)")
-
-    for index in range(args.count):
-        blockhash = client.get_latest_blockhash().value.blockhash
-        instruction = transfer(
-            TransferParams(
-                from_pubkey=keypair.pubkey(),
-                to_pubkey=to_pubkey,
-                lamports=lamports,
-            )
-        )
-        tx = Transaction.new_signed_with_payer(
-            [instruction],
-            keypair.pubkey(),
-            [keypair],
-            blockhash,
-        )
-        result = client.send_transaction(tx)
-        print(f"[{index + 1}/{args.count}] signature={result.value}")
-        if index + 1 < args.count and args.interval:
-            time.sleep(args.interval)
-
+    asyncio.run(execute_transfers(rpc_url, keypair, to_pubkey, args, lamports))
     return 0
 
 
