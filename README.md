@@ -50,7 +50,7 @@ Never commit your real private key or seed phrase. `.env` is ignored by Git. Omi
 
 ## Notes
 
-This project performs normal signed transactions. It does not include anti-detection, anti-flagging, or platform-evasion logic.
+The RPC layer uses the supported asynchronous `AsyncClient` API from `solana-py`; the removed synchronous `Client` API is not used. This project performs normal signed transactions. It does not include anti-detection, anti-flagging, or platform-evasion logic.
 
 ---
 
