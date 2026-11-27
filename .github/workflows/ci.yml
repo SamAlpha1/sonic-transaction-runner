@@ -14,3 +14,5 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m py_compile runner.py
+      - run: python runner.py --help
+      - run: RPC_URL=https://rpc.invalid DESTINATION_ADDRESS=11111111111111111111111111111111 python runner.py --amount 0.0001
