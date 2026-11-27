@@ -47,13 +47,16 @@ def main() -> int:
     parser.add_argument("--amount", type=positive_decimal, default=Decimal(os.getenv("AMOUNT_SOL", "0.0001")))
     parser.add_argument("--count", type=int, default=int(os.getenv("COUNT", "1")))
     parser.add_argument("--interval", type=float, default=float(os.getenv("INTERVAL_SECONDS", "20")))
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="Explicitly request a dry run (the default).")
+    parser.add_argument("--execute", action="store_true", help="Authorize signed transfers; never enabled by default.")
     args = parser.parse_args()
 
     if args.count < 1:
         parser.error("--count must be at least 1")
     if args.interval < 0:
         parser.error("--interval cannot be negative")
+    if args.execute and args.dry_run:
+        parser.error("--execute and --dry-run cannot be used together")
 
     rpc_url = os.getenv("RPC_URL", "").strip()
     destination = os.getenv("DESTINATION_ADDRESS", "").strip()
@@ -69,20 +72,17 @@ def main() -> int:
     if lamports <= 0:
         raise SystemExit("amount is below one lamport")
 
-    if args.dry_run and not private_key:
+    if not args.execute:
         print(f"dry-run: rpc={rpc_url}")
         print(f"dry-run: destination={to_pubkey}")
         print(f"dry-run: amount={args.amount} SOL, count={args.count}, interval={args.interval}s")
+        print("dry-run only: pass --execute to authorize signed transfers")
         return 0
 
     keypair = parse_keypair(private_key)
     client = Client(rpc_url)
     balance = client.get_balance(keypair.pubkey()).value
     print(f"wallet={keypair.pubkey()} balance={Decimal(balance) / LAMPORTS_PER_SOL} SOL")
-
-    if args.dry_run:
-        print(f"dry-run: would send {args.amount} SOL to {to_pubkey} x {args.count}")
-        return 0
 
     required = lamports * args.count
     if balance < required:
