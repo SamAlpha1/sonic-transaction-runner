@@ -10,7 +10,8 @@ A small Python utility for sending controlled Solana-compatible native transfers
 - Explicit `--execute` opt-in required for signed transfers
 - Execution is blocked unless the RPC genesis hash matches `EXPECTED_GENESIS_HASH`
 - Configurable transfer amount, count and interval
-- Waits for `confirmed` commitment before starting the next transfer\n- Stops the batch if on-chain confirmation reports an error or expires
+- Waits for `confirmed` commitment before starting the next transfer
+- Stops the batch if on-chain confirmation reports an error or expires
 - No secrets stored in the repository
 
 ## Setup
