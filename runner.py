@@ -8,6 +8,7 @@ import asyncio
 import json
 import math
 import os
+from urllib.parse import urlsplit
 from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
@@ -30,6 +31,17 @@ def parse_keypair(raw: str) -> Keypair:
             raise ValueError("JSON private key must be an array of byte values (0-255)")
         return Keypair.from_bytes(bytes(numbers))
     return Keypair.from_base58_string(value)
+
+
+def validate_rpc_url(value: str) -> str:
+    parsed = urlsplit(value.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("RPC_URL must be an absolute HTTP(S) URL")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("RPC_URL must not contain embedded credentials")
+    if parsed.fragment:
+        raise ValueError("RPC_URL must not contain a URL fragment")
+    return value.strip()
 
 
 def positive_decimal(value: str) -> Decimal:
@@ -108,7 +120,7 @@ def main() -> int:
         raise SystemExit("amount is below one lamport")
 
     if not args.execute:
-        print(f"dry-run: rpc={rpc_url}")
+        parsed_rpc = urlsplit(rpc_url)\n        safe_rpc = f"{parsed_rpc.scheme}://{parsed_rpc.hostname}" + (f":{parsed_rpc.port}" if parsed_rpc.port else "")\n        print(f"dry-run: rpc={safe_rpc} (path and query redacted)")
         print(f"dry-run: destination={to_pubkey}")
         print(f"dry-run: amount={args.amount} SOL, count={args.count}, interval={args.interval}s")
         print("dry-run only: pass --execute to authorize signed transfers")
