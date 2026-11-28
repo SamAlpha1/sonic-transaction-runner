@@ -16,6 +16,23 @@ class InputValidationTests(unittest.TestCase):
             positive_decimal("0.0000000001")
         self.assertEqual(positive_decimal("0.000000001"), Decimal("0.000000001"))
 
+    def test_rpc_url_rejects_invalid_authority_and_port(self):
+        for value in (
+            "https://rpc.example:0",
+            "https://rpc.example:65536",
+            "https://rpc.example:not-a-port",
+            "https://bad host.example",
+            "https://[invalid-ipv6",
+        ):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_rpc_url(value)
+
+    def test_rpc_url_accepts_valid_explicit_port(self):
+        self.assertEqual(
+            validate_rpc_url("https://rpc.example:443/path?token=secret"),
+            "https://rpc.example:443/path?token=secret",
+        )
+
     def test_json_keypair_rejects_non_byte_values(self):
         for value in ('[true]', '[-1]', '[256]', '["1"]', '{}'):
             with self.subTest(value=value), self.assertRaises(ValueError):
