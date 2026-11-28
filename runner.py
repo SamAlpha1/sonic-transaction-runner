@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
 from solana.rpc.async_api import AsyncClient
+from solana.rpc.commitment import Confirmed
 from solders.keypair import Keypair
 from solders.pubkey import Pubkey
 from solders.system_program import TransferParams, transfer
@@ -71,6 +72,20 @@ def positive_decimal(value: str) -> Decimal:
     return amount
 
 
+async def confirm_submitted_transaction(client: AsyncClient, signature, last_valid_block_height: int) -> None:
+    response = await client.confirm_transaction(
+        signature,
+        commitment=Confirmed,
+        last_valid_block_height=last_valid_block_height,
+    )
+    statuses = response.value
+    status = statuses[0] if statuses else None
+    if status is None:
+        raise RuntimeError(f"transaction confirmation status unavailable: {signature}")
+    if status.err is not None:
+        raise RuntimeError(f"transaction failed on-chain: {status.err}")
+
+
 async def execute_transfers(rpc_url: str, keypair: Keypair, to_pubkey: Pubkey, args: argparse.Namespace, lamports: int, expected_genesis_hash: str) -> None:
     async with AsyncClient(rpc_url) as client:
         actual_genesis_hash = (await client.get_genesis_hash()).value
@@ -87,7 +102,7 @@ async def execute_transfers(rpc_url: str, keypair: Keypair, to_pubkey: Pubkey, a
             raise SystemExit("wallet balance is below the requested transfer total (fees not included)")
 
         for index in range(args.count):
-            blockhash = (await client.get_latest_blockhash()).value.blockhash
+            latest_blockhash = (await client.get_latest_blockhash()).value\n            blockhash = latest_blockhash.blockhash
             instruction = transfer(
                 TransferParams(
                     from_pubkey=keypair.pubkey(),
