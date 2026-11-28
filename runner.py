@@ -111,6 +111,10 @@ def main() -> int:
 
     if not rpc_url:
         raise SystemExit("RPC_URL is required in .env")
+    try:
+        rpc_url = validate_rpc_url(rpc_url)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     if not destination:
         raise SystemExit("DESTINATION_ADDRESS is required in .env")
 
