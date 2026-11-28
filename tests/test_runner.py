@@ -2,7 +2,7 @@ import argparse
 import unittest
 from decimal import Decimal
 
-from runner import positive_decimal, parse_keypair, validate_rpc_url, validate_genesis_hash
+from runner import (\n    positive_decimal, parse_keypair, validate_rpc_url, validate_genesis_hash,\n    confirm_submitted_transaction,\n)
 
 
 class InputValidationTests(unittest.TestCase):
