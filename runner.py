@@ -52,6 +52,13 @@ def validate_rpc_url(value: str) -> str:
     return value.strip()
 
 
+def validate_genesis_hash(actual: str, expected: str) -> None:
+    if not isinstance(expected, str) or not expected.strip():
+        raise ValueError("EXPECTED_GENESIS_HASH is required for execution")
+    if actual != expected.strip():
+        raise ValueError("RPC cluster genesis hash does not match EXPECTED_GENESIS_HASH")
+
+
 def positive_decimal(value: str) -> Decimal:
     try:
         amount = Decimal(value)
@@ -64,8 +71,14 @@ def positive_decimal(value: str) -> Decimal:
     return amount
 
 
-async def execute_transfers(rpc_url: str, keypair: Keypair, to_pubkey: Pubkey, args: argparse.Namespace, lamports: int) -> None:
+async def execute_transfers(rpc_url: str, keypair: Keypair, to_pubkey: Pubkey, args: argparse.Namespace, lamports: int, expected_genesis_hash: str) -> None:
     async with AsyncClient(rpc_url) as client:
+        actual_genesis_hash = (await client.get_genesis_hash()).value
+        try:
+            validate_genesis_hash(actual_genesis_hash, expected_genesis_hash)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+        print(f"cluster_genesis_hash={actual_genesis_hash}")
         balance = (await client.get_balance(keypair.pubkey())).value
         print(f"wallet={keypair.pubkey()} balance={Decimal(balance) / LAMPORTS_PER_SOL} SOL")
 
@@ -140,8 +153,11 @@ def main() -> int:
         print("dry-run only: pass --execute to authorize signed transfers")
         return 0
 
+    expected_genesis_hash = os.getenv("EXPECTED_GENESIS_HASH", "").strip()
+    if not expected_genesis_hash:
+        raise SystemExit("EXPECTED_GENESIS_HASH is required when --execute is used")
     keypair = parse_keypair(private_key)
-    asyncio.run(execute_transfers(rpc_url, keypair, to_pubkey, args, lamports))
+    asyncio.run(execute_transfers(rpc_url, keypair, to_pubkey, args, lamports, expected_genesis_hash))
     return 0
 
 
