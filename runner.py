@@ -120,7 +120,9 @@ def main() -> int:
         raise SystemExit("amount is below one lamport")
 
     if not args.execute:
-        parsed_rpc = urlsplit(rpc_url)\n        safe_rpc = f"{parsed_rpc.scheme}://{parsed_rpc.hostname}" + (f":{parsed_rpc.port}" if parsed_rpc.port else "")\n        print(f"dry-run: rpc={safe_rpc} (path and query redacted)")
+        parsed_rpc = urlsplit(rpc_url)
+        safe_rpc = f"{parsed_rpc.scheme}://{parsed_rpc.hostname}" + (f":{parsed_rpc.port}" if parsed_rpc.port else "")
+        print(f"dry-run: rpc={safe_rpc} (path and query redacted)")
         print(f"dry-run: destination={to_pubkey}")
         print(f"dry-run: amount={args.amount} SOL, count={args.count}, interval={args.interval}s")
         print("dry-run only: pass --execute to authorize signed transfers")
