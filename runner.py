@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import os
 from decimal import Decimal, InvalidOperation
 
@@ -25,9 +26,9 @@ def parse_keypair(raw: str) -> Keypair:
         raise ValueError("SOLANA_PRIVATE_KEY is empty")
     if value.startswith("["):
         numbers = json.loads(value)
-        if not isinstance(numbers, list):
-            raise ValueError("JSON private key must be an array")
-        return Keypair.from_bytes(bytes(int(x) for x in numbers))
+        if not isinstance(numbers, list) or any(type(x) is not int or not 0 <= x <= 255 for x in numbers):
+            raise ValueError("JSON private key must be an array of byte values (0-255)")
+        return Keypair.from_bytes(bytes(numbers))
     return Keypair.from_base58_string(value)
 
 
@@ -36,8 +37,10 @@ def positive_decimal(value: str) -> Decimal:
         amount = Decimal(value)
     except InvalidOperation as exc:
         raise argparse.ArgumentTypeError("invalid decimal amount") from exc
-    if amount <= 0:
-        raise argparse.ArgumentTypeError("amount must be positive")
+    if not amount.is_finite() or amount <= 0:
+        raise argparse.ArgumentTypeError("amount must be a finite positive decimal")
+    if amount * LAMPORTS_PER_SOL != (amount * LAMPORTS_PER_SOL).to_integral_value():
+        raise argparse.ArgumentTypeError("amount supports at most 9 decimal places (one lamport)")
     return amount
 
 
@@ -83,8 +86,10 @@ def main() -> int:
 
     if args.count < 1:
         parser.error("--count must be at least 1")
-    if args.interval < 0:
-        parser.error("--interval cannot be negative")
+    if not math.isfinite(args.interval) or args.interval < 0:
+        parser.error("--interval must be finite and cannot be negative")
+    if not args.amount.is_finite() or args.amount <= 0 or args.amount * LAMPORTS_PER_SOL != (args.amount * LAMPORTS_PER_SOL).to_integral_value():
+        parser.error("--amount must be finite, positive, and representable in whole lamports (up to 9 decimals)")
     if args.execute and args.dry_run:
         parser.error("--execute and --dry-run cannot be used together")
 
