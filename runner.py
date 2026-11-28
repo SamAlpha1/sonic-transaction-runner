@@ -102,7 +102,8 @@ async def execute_transfers(rpc_url: str, keypair: Keypair, to_pubkey: Pubkey, a
             raise SystemExit("wallet balance is below the requested transfer total (fees not included)")
 
         for index in range(args.count):
-            latest_blockhash = (await client.get_latest_blockhash()).value\n            blockhash = latest_blockhash.blockhash
+            latest_blockhash = (await client.get_latest_blockhash()).value
+            blockhash = latest_blockhash.blockhash
             instruction = transfer(
                 TransferParams(
                     from_pubkey=keypair.pubkey(),
