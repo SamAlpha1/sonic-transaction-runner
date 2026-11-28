@@ -41,6 +41,14 @@ def validate_rpc_url(value: str) -> str:
         raise ValueError("RPC_URL must not contain embedded credentials")
     if parsed.fragment:
         raise ValueError("RPC_URL must not contain a URL fragment")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("RPC_URL contains an invalid port or host") from exc
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("RPC_URL port must be between 1 and 65535")
+    if any(char.isspace() for char in parsed.netloc):
+        raise ValueError("RPC_URL host must not contain whitespace")
     return value.strip()
 
 
