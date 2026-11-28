@@ -8,6 +8,7 @@ A small Python utility for sending controlled Solana-compatible native transfers
 - Base58 or JSON-array private-key input through `.env`
 - Safe dry-run by default
 - Explicit `--execute` opt-in required for signed transfers
+- Execution is blocked unless the RPC genesis hash matches `EXPECTED_GENESIS_HASH`
 - Configurable transfer amount, count and interval
 - Transaction signature logging
 - No secrets stored in the repository
@@ -21,7 +22,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` and set your RPC endpoint, wallet key and destination address.
+Edit `.env` and set your RPC endpoint, wallet key and destination address. Before execution, also set `EXPECTED_GENESIS_HASH` to the exact cluster genesis hash obtained from a trusted source.
 
 ## Run
 
@@ -32,7 +33,7 @@ python3 runner.py
 python3 runner.py --dry-run
 ```
 
-Only add `--execute` when you intentionally want to sign and submit transfers:
+Only add `--execute` when you intentionally want to sign and submit transfers. The configured genesis hash must match the RPC cluster before the wallet balance is queried or any transaction is built:
 
 ```bash
 python3 runner.py --execute --amount 0.0001 --count 1
@@ -46,7 +47,7 @@ python3 runner.py --count 5 --interval 30 --amount 0.0001
 
 ## Security
 
-Never commit your real private key or seed phrase. `.env` is ignored by Git. Omitting `--execute` never submits a transaction, even if a private key is configured.
+Never commit your real private key or seed phrase. `.env` is ignored by Git. Omitting `--execute` never submits a transaction, even if a private key is configured. Execution requires `EXPECTED_GENESIS_HASH`; a mismatch aborts before transaction submission. Obtain the expected value independently from the intended cluster's trusted documentation or operator.
 
 ## Notes
 
