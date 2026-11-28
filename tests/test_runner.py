@@ -2,7 +2,7 @@ import argparse
 import unittest
 from decimal import Decimal
 
-from runner import positive_decimal, parse_keypair, validate_rpc_url
+from runner import positive_decimal, parse_keypair, validate_rpc_url, validate_genesis_hash
 
 
 class InputValidationTests(unittest.TestCase):
@@ -32,6 +32,13 @@ class InputValidationTests(unittest.TestCase):
             validate_rpc_url("https://rpc.example:443/path?token=secret"),
             "https://rpc.example:443/path?token=secret",
         )
+
+    def test_genesis_hash_must_match_expected_cluster(self):
+        validate_genesis_hash("cluster-a", "cluster-a")
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            validate_genesis_hash("cluster-a", "cluster-b")
+        with self.assertRaisesRegex(ValueError, "required"):
+            validate_genesis_hash("cluster-a", "")
 
     def test_json_keypair_rejects_non_byte_values(self):
         for value in ('[true]', '[-1]', '[256]', '["1"]', '{}'):
