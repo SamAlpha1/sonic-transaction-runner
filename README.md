@@ -10,7 +10,7 @@ A small Python utility for sending controlled Solana-compatible native transfers
 - Explicit `--execute` opt-in required for signed transfers
 - Execution is blocked unless the RPC genesis hash matches `EXPECTED_GENESIS_HASH`
 - Configurable transfer amount, count and interval
-- Transaction signature logging
+- Waits for `confirmed` commitment before starting the next transfer\n- Stops the batch if on-chain confirmation reports an error or expires
 - No secrets stored in the repository
 
 ## Setup
@@ -47,7 +47,7 @@ python3 runner.py --count 5 --interval 30 --amount 0.0001
 
 ## Security
 
-Never commit your real private key or seed phrase. `.env` is ignored by Git. Omitting `--execute` never submits a transaction, even if a private key is configured. Execution requires `EXPECTED_GENESIS_HASH`; a mismatch aborts before transaction submission. Obtain the expected value independently from the intended cluster's trusted documentation or operator.
+Never commit your real private key or seed phrase. `.env` is ignored by Git. Omitting `--execute` never submits a transaction, even if a private key is configured. Execution requires `EXPECTED_GENESIS_HASH`; a mismatch aborts before transaction submission. Obtain the expected value independently from the intended cluster's trusted documentation or operator. After submission, the runner waits for `confirmed` commitment using the blockhash validity window. An on-chain error or expired transaction stops the batch; later transfers are not submitted.
 
 ## Notes
 
